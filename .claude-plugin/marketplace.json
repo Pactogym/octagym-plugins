@@ -1,0 +1,15 @@
+{
+  "name": "octagym",
+  "owner": { "name": "Octalab" },
+  "metadata": {
+    "description": "Plugins internos da Octalab para operar o OctaGym."
+  },
+  "plugins": [
+    {
+      "name": "octagym-implantacao",
+      "source": "./plugins/octagym-implantacao",
+      "description": "Conduz a implantação de uma academia no OctaGym até ela operar: audita catraca, planos e cobrança e a virada dos cartões, e diz ao implantador o que falta, por quê e onde corrigir.",
+      "category": "productivity"
+    }
+  ]
+}

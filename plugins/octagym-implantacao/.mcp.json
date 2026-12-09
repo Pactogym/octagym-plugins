@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "octagym-ops": {
+      "type": "http",
+      "url": "https://app.octagym.ai/api/mcp/ops/v1"
+    }
+  }
+}

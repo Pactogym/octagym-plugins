@@ -1,0 +1,6 @@
+{
+  "name": "octagym-implantacao",
+  "version": "0.5.0",
+  "description": "Conduz a implantação de uma academia no OctaGym até ela operar: lê o plano da implantação, audita catraca, planos e cobrança e a virada dos cartões, e diz ao implantador o que falta, por quê e onde corrigir. Para quem implanta sem acesso ao código.",
+  "author": { "name": "Octalab" }
+}
