@@ -26,6 +26,30 @@ sistema — os cartões cobrando aqui sem cobrar duas vezes.
    recusar por escopo, peça a quem gere a implantação para incluí-lo na equipe do
    projeto — não procure outro caminho.
 
+## Antes de tudo — conferir em nome de quem o conector está
+
+Todo chamado, problema e lote sai no nome de quem **autorizou o `octagym-ops`**, não de quem
+está digitando. Na primeira vez da conversa, antes de qualquer escrita:
+
+1. Chame `list_implementations` com `mine: true` e `page_size: 1`. `operator_user_id` é o login
+   conectado; o nome dele está em `operators`.
+2. Diga "Conectado como **<nome>**. É você?" e espere a resposta.
+3. **Pare** se não for a pessoa, se for conta genérica ou de equipe, ou se o
+   nome não aparecer. Não abra chamado nem grave nada: explique o conserto abaixo.
+   Escrever "aberto por Fulano" no texto não substitui o login certo.
+
+**Se várias pessoas usam a mesma conta do Claude**, o conector ligado em claude.ai
+(Configurações › Conectores) vale para todas, com o login de quem autorizou. Conserto:
+
+- remover o `octagym-ops` dos conectores da conta do Claude;
+- cada pessoa instala este plugin no **Claude Code do próprio computador** e conecta o
+  `octagym-ops` por `/mcp`, com o **seu** login do OctaGym e o segundo fator. Esse acesso fica no
+  computador, não na conta do Claude.
+
+Nunca autorize o seu login no conector de uma conta dividida: o que os outros fizerem sai no
+seu nome. Se o OctaGym recusar a conexão, peça a quem administra os acessos a área
+**Implantação** (e **Suporte**, para abrir chamado e ver a catraca). Não use o login de outra pessoa.
+
 ## Passo 1 — Achar a implantação
 
 - Link `/admin/implantacoes/<uuid>` → é o `project_id`.
@@ -89,6 +113,12 @@ espere o "sim" e repita com `dry_run=false`.
 5 minutos por projeto) e conclui as etapas cujo verificador passou. Use depois que a
 academia ou o implantador corrigiu algo na tela, e releia a auditoria. Etapa concluída
 nunca reabre sozinha: o que a auditoria aponta continua valendo.
+
+## Abrir chamado para a academia
+
+`create_support_ticket_on_behalf`, só depois de conferir o login acima. `requester_user_id` é
+a pessoa da academia (`list_support_requesters`); quem abre é o login conectado, sozinho.
+Mostre assunto e texto e espere o "sim". Por padrão a academia recebe a confirmação de abertura; diga isso.
 
 ## O que esta skill não cobre (ainda)
 

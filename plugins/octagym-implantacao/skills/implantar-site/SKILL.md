@@ -8,6 +8,9 @@ description: Cria, refaz e publica o site de uma academia em implantação no Oc
 O site está pronto quando **está publicado no domínio da academia, com os planos e o
 contato certos, e a academia viu e aprovou**. Página bonita em rascunho não é pronto.
 
+> Antes de gravar qualquer coisa, confira em nome de quem o conector está: skill `implantar`,
+> §"Antes de tudo". Login de outra pessoa ou de equipe: pare.
+
 ## Antes de começar: entrar na Empresa
 
 As ferramentas de site agem na Empresa da **sessão aberta no console**:

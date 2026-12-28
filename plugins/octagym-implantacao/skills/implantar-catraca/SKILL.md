@@ -8,6 +8,9 @@ description: Põe a catraca de uma academia em implantação para funcionar no O
 A catraca está pronta quando **o aluno com direito passa, o sem direito é barrado, e as
 duas coisas aparecem no OctaGym** — entrada e saída. "Conectou" não é pronto.
 
+> Antes de gravar qualquer coisa, confira em nome de quem o conector está: skill `implantar`,
+> §"Antes de tudo". Login de outra pessoa ou de equipe: pare.
+
 ## Ferramentas (conector `octagym-ops`)
 
 - `audit_implementation_readiness(project_id, areas: ["access"])` — por catraca: sinal,

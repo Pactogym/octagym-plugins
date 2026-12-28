@@ -9,6 +9,9 @@ A virada é o momento em que **quem cobra o aluno deixa de ser o sistema anterio
 a ser o OctaGym**. É a parte mais arriscada da implantação: o erro aparece como **aluno
 cobrado duas vezes** ou **aluno que ninguém cobra** — e só na primeira cobrança.
 
+> Antes de gravar qualquer coisa, confira em nome de quem o conector está: skill `implantar`,
+> §"Antes de tudo". Login de outra pessoa ou de equipe: pare.
+
 ## Regra de ouro
 
 **Você confere e pede; quem confirma é uma pessoa, na tela, com o nome dela.**
