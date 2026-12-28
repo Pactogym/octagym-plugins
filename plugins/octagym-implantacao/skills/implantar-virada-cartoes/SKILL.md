@@ -11,10 +11,26 @@ cobrado duas vezes** ou **aluno que ninguém cobra** — e só na primeira cobra
 
 ## Regra de ouro
 
-**Você diagnostica e explica; quem ativa lote e desliga a origem é uma pessoa, na tela
-do cockpit (Admin › Implantação › Execução › Virada da cobrança), com o nome dela.**
-Nunca ofereça atalho para esses dois passos. Mesmo com o implantador pedindo, a
-resposta é o caminho na tela e o que conferir antes.
+**Você confere e pede; quem confirma é uma pessoa, na tela, com o nome dela.**
+Todo passo que mexe em dinheiro ou em conta de recebimento tem uma ferramenta `request_…`, que
+só devolve um link:
+
+| Passo | Ferramenta |
+|---|---|
+| Conectar a conta FyPay | `request_fypay_connection` |
+| Ativar a produção da FyPay (não tem volta) | `request_fypay_activation` |
+| Bloquear a cobrança na Pacto | `request_pacto_billing_block` |
+| Copiar os cartões | `request_fypay_card_copy` |
+| Ligar a cobrança recorrente da FyPay | `request_fypay_recurring` |
+| Preparar, desligar a origem, aprovar e ativar lotes | `request_cutover_step` |
+
+Mande o link que ela devolve: ele abre a confirmação do passo na ficha da implantação. Nada roda
+até o clique. Não abra o link nem clique pela pessoa, mesmo que ela peça.
+
+Revisar contrato continua só na tela: o link vem no campo `where` dos achados da auditoria.
+
+**Nunca peça nem escreva na conversa** a chave da Pacto, a chave de API ou o código de verificação
+de alguém. Se a Pacto ainda não entregou a chave, a pessoa a digita na ficha.
 
 ## Ferramentas (conector `octagym-ops`)
 
@@ -36,9 +52,101 @@ resposta é o caminho na tela e o que conferir antes.
   depois que cartões chegaram ao cofre ou a academia corrigiu algo, antes de montar
   lotes. Não monta lote nem cobra.
 
-O conector **para em montar**. Preparar cria a assinatura na adquirente; aprovar, ativar
-e desligar a origem põem cobrança no ar. Esses passos não existem como tool, de
-propósito.
+- `request_cutover_step(project_id, step, batch_ids?)` — devolve o **link de confirmação** de
+  um passo: `prepare`, `record_legacy`, `approve` ou `activate`, nesta ordem. Sem
+  `batch_ids`, pega todos os lotes na etapa (até 20). Não executa nada. `status: "blocked"`
+  diz o que falta antes. Em `activate`, `members_blocked_on_activation` é quem a catraca
+  passa a barrar: diga o número junto com o link. Pede `platform.implementations.manage`.
+
+- `get_pacto_billing_agreements(project_id)` — lê **agora**, na Pacto, o que ainda cobra:
+  `automatic_billing_active` (qualquer cobrança automática) e `recurring_card_active` (cartão).
+  Use sempre que a dúvida for "a Pacto já parou?". Se falhar, a resposta é "não consegui
+  conferir", nunca "está bloqueada".
+- `request_pacto_billing_block(project_id, card_only?)` — devolve o **link de confirmação** do
+  bloqueio na Pacto. Não depende de lote. `card_only: true` deixa Pix Automático e boleto com a
+  Pacto: pergunte à academia antes. `already_blocked` = nada a fazer; `blocked` = leia o
+  `reason` (convênio compartilhado com outra unidade só a Pacto separa).
+
+### Da Pacto para a FyPay
+
+- `get_fypay_migration(project_id)` — a situação: conta (`connected`, `live_ready`,
+  `operating_environment`), Unidades, empresas que a Pacto entregou (`company_ref`), pedidos à
+  Pacto com o resultado de cada um e se a cópia já foi registrada (`card_copy_recorded`).
+  **Comece por ela** e volte a ela quando não souber em que ponto a academia está.
+- `request_fypay_connection(project_id)` — o link para conectar a conta em homologação. A tela
+  pede o código de verificação de quem confirma. Diga a razão social e o CNPJ que vieram junto.
+- `create_pacto_credentials_request(project_id, environment, store_id?, company_ref?,
+  company_code?, agreement_codes?)` — **envia** à Pacto o pedido de credenciais da adquirente.
+  Nunca copia cartões nem regrava credencial que já existe. Com mais de uma Unidade ou empresa,
+  a ferramenta pede a escolha: pergunte à academia, porque a empresa errada traz a adquirente
+  de outra. `waiting_for_pacto` = o pedido ficou guardado e sai sozinho; **não peça de novo**.
+- `refresh_pacto_fypay_requests(project_id)` — relê na Pacto os pedidos em aberto e devolve a
+  situação. Não cria pedido.
+- `request_fypay_activation(project_id)` — o link para ativar a produção. Aceita os termos da
+  FyPay em nome da Empresa e **não tem volta**: confira a razão social e o CNPJ com a pessoa.
+- `request_fypay_card_copy(project_id, store_id?)` — confere na Pacto se o cartão está bloqueado
+  e devolve o link da cópia. `blocked` = a Pacto ainda cobra ou não respondeu.
+  `origin_block.verified: false` = não deu para conferir: a pessoa confirma com a Pacto
+  **antes** de declarar na tela.
+- `record_fypay_card_copy(project_id)` — **grava** que a cópia foi pedida, o que libera a
+  reconciliação. Só funciona depois que a Pacto aceitou a cópia em produção.
+- `request_fypay_recurring(project_id)` — o link para ligar a cobrança recorrente. A pessoa
+  escreve na tela quem autorizou na academia. `blocked` diz o que falta.
+
+**Um passo por vez.** Mande o link, espere a pessoa dizer que confirmou, confira em
+`list_cutover_batches` e só então peça o próximo. Lote que falhou mostra o motivo em
+`last_error`. Preparar cria a assinatura na adquirente (na FyPay, só confere o cartão);
+ativar põe a cobrança no ar.
+
+## Antes do primeiro lote
+
+Confira os quatro, nesta ordem, e mande o link do que faltar:
+
+1. **Catraca com o Conector instalado** (skill `implantar-catraca`). Se a catraca ainda é
+   comandada pelo sistema anterior, quem paga no OctaGym pode ser barrado lá.
+2. **FyPay: cobrança recorrente ligada** (`fypay_recurring_off`). Sem ela nenhum lote da
+   FyPay ativa. Mande o link de `request_fypay_recurring`; a pessoa informa quem autorizou
+   na academia. O `reason` diz se falta algo na conta (conexão, produção, adquirente).
+   Ligar também libera novas vendas no cartão pela FyPay: avise a academia.
+3. **Quem a catraca vai barrar** (`origin_debt_block`). Na Pacto, ativar o primeiro lote
+   liga o bloqueio por parcela vencida da origem. Leve o número à academia **antes**.
+4. **A recepção sabe que, depois da virada, nada mais é lançado no sistema anterior.**
+
+## Da Pacto para a FyPay: a ordem até existir lote
+
+O cartão precisa ser copiado antes de o lote existir, e a cópia só pode sair com a Pacto
+bloqueada. Siga nesta ordem, conferindo cada passo em `get_fypay_migration` antes do próximo.
+
+1. **Conecte a conta FyPay**: `request_fypay_connection` → a pessoa confirma com o código dela.
+2. **Credenciais em homologação**: `create_pacto_credentials_request` com `environment: "test"` →
+   `refresh_pacto_fypay_requests` até o pedido ficar `concluido`. `parcial` ou `falhou`: leia o
+   `error` e o `summary` antes de pedir de novo.
+3. **Cobrança de teste**: na tela, por uma pessoa.
+4. **Ative a produção**: `request_fypay_activation` → a pessoa confirma.
+5. **Credenciais em produção**: `create_pacto_credentials_request` com `environment: "live"`.
+   Não copia cartões.
+6. **Passe a conta para cobrar em Produção**: ativar não muda isso. É na tela, em Configurações ›
+   Adquirentes › FyPay, com o código de verificação. Confira em `operating_environment: "live"`;
+   sem isso a recorrência não liga.
+7. **Combine a data com a academia.** Do bloqueio até a ativação dos lotes **ninguém cobra no
+   automático**. Bloqueie só quando der para copiar e ativar em seguida, e olhe os vencimentos
+   desses dias.
+8. **Bloqueie a Pacto**: `request_pacto_billing_block` → a pessoa confirma, com o motivo →
+   confira com `get_pacto_billing_agreements`.
+9. **Copie os cartões**: `request_fypay_card_copy`, uma vez por Unidade → a pessoa confirma. O
+   OctaGym confere a Pacto de novo no clique e recusa se o cartão ainda estiver ativo. A cópia
+   leva horas (cerca de 75 cartões por minuto); acompanhe com `refresh_pacto_fypay_requests`.
+10. **Registre a cópia para os cartões casarem com os alunos**: `record_fypay_card_copy`, quando
+   todas as Unidades tiverem a cópia pedida. Sem esse registro a reconciliação não roda. Depois
+   dele, ela roda sozinha de hora em hora.
+11. **Ligue a recorrência**: `request_fypay_recurring`. Ela só aparece depois da primeira
+   reconciliação; antes disso a resposta é `blocked`.
+12. `refresh_cutover_queue`, montar os lotes e seguir os passos: preparar → registrar o
+   desligamento → aprovar → ativar. O registro continua obrigatório mesmo com a Pacto já
+   bloqueada: ele relê a Pacto e libera a aprovação.
+
+**O que ainda é só na tela:** digitar a chave da Pacto que não veio com o dump, regravar
+credenciais que já existem, a cobrança de teste, passar a conta para Produção e revisar contrato.
 
 ## Como a virada anda
 
@@ -52,12 +160,26 @@ propósito.
    quer dizer que uma pessoa precisa decidir aquele contrato (valor diferente da tabela,
    contrato cancelado na origem, duplicado, sem cartão). Revisão não se resolve em lote
    às cegas.
-4. **Lotes** de até 50 contratos, na ordem do vencimento: simular → preparar → aprovar →
-   ativar. Prontos sem lote = trabalho parado.
-5. **Desligar a cobrança na origem** — registrado no cockpit. Na Pacto o próprio registro
+4. **Lotes** de até 50 contratos, na ordem do vencimento: simular → preparar →
+   desligar a origem → aprovar → ativar. Prontos sem lote = trabalho parado.
+5. **Desligar a cobrança na origem** — registrado no cockpit, antes de aprovar o lote. Na Pacto o próprio registro
    tenta desligar pela API; se a Pacto recusar, alguém desliga por fora e registra assim.
 6. **Depois de ativar, alguém olha.** A vigia confere se a cobrança nova nasceu e se a
    origem parou mesmo.
+
+## Depois de ativar
+
+- **No mesmo dia**: rode a auditoria de novo. Trate `orphan_cycle` (a parcela que a origem
+  deixou de cobrar) na tela, com a academia de acordo: ali se cobra o cartão de verdade.
+- **No dia seguinte, depois do meio-dia**: na FyPay, a mensalidade é cobrada entre 8h e 12h
+  (Brasília). Confira os vencimentos do dia e leve as recusas à academia. Saldo insuficiente
+  é tentado de novo sozinho; recusa definitiva pede cartão novo.
+- **Quem não tem cartão**: a recepção recebe no balcão e pede o cartão. Contrato que termina
+  antes do próximo vencimento precisa de **renovação**; sem ela não há o que cobrar.
+- **Cortesias e bolsas**: confirme a lista com a academia antes de assumir.
+- **Arquivar a Pacto** só quando a recepção e o financeiro pararam de lançar lá. Fica nas
+  Integrações da academia, e uma pessoa faz. É o que libera a baixa das parcelas antigas no
+  OctaGym; o que for lançado na Pacto depois disso não chega mais.
 
 ## Os motivos de revisão mais comuns
 
@@ -76,6 +198,8 @@ ciclo órfão: a origem não cobra mais e o OctaGym ainda não cobra. A prévia 
 
 | Achado | Gravidade | O que significa |
 |---|---|---|
+| Cobrança recorrente da FyPay desligada | `blocker` | Nenhum lote da FyPay ativa. Mande o link de `request_fypay_recurring`; uma pessoa liga. |
+| Alunos que serão barrados ao ativar | `attention` | Devem parcela vencida na origem. Avise a academia antes do primeiro lote. |
 | Contratos vivos sem ninguém cobrando | `blocker` | Dinheiro que não entra. O `detail` traz o MRR. |
 | Parcelas ainda armadas na origem, com a origem dada como desligada | `blocker` | **Risco de cobrança em dobro.** Pare e confira com o sistema anterior antes de qualquer lote novo. |
 | Pagos em dobro aguardando conferência | `blocker` | Alguém pagou no balcão e a adquirente também capturou. Conferência e estorno são na tela, com pessoa. |
