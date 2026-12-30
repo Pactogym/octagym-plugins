@@ -68,7 +68,8 @@ abertos e replanejamentos. Guarde:
 
 ## Passo 3 — Auditar
 
-`audit_implementation_readiness(project_id)` — as três áreas de uma vez. Cada item tem
+`audit_implementation_readiness(project_id)` — todas as áreas de uma vez, inclusive a carga dos
+dados (`data_load`). Cada item tem
 `status`:
 
 | status | o que fazer |

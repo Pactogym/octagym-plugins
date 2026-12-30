@@ -40,6 +40,11 @@ de alguém. Se a Pacto ainda não entregou a chave, a pessoa a digita na ficha.
 - `audit_implementation_readiness(project_id, areas: ["card_cutover"])` — o resumo: estado
   da origem, fila por situação, lotes em andamento, cobertura (o que ficou sem cobrador),
   cancelamentos feitos na origem depois da virada e ciclos pagos em dobro.
+- `audit_implementation_readiness(project_id, areas: ["data_load"])`: a **conferência da carga**,
+  antes de tudo. `blocker` ou `unmeasured` aqui trava preparar lote, bloquear a Pacto e desligar a
+  origem. Resolva (o campo `detail` diz como) ou peça a quem conduz que registre a exceção com
+  motivo no quadro "Conferência da carga" da tela. Nunca sugira a exceção como atalho: quem está na
+  lista é aluno que ninguém vai cobrar.
 - `list_cutover_queue(project_id, status?, blocker?)` — a revisão **agrupada por motivo**,
   com o que fazer em cada um, e os contratos (aluno, plano, valor, próximo vencimento),
   vencimento mais próximo primeiro. `status: "ready"` lista os prontos.
